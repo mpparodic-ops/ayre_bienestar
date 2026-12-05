@@ -1,0 +1,110 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return (
+        (isSignedIn() && request.auth.token.email == 'mpparodic@gmail.com') ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))) ||
+        (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Admin collection for role checks
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && (
+        (request.auth.uid == userId && (request.resource.data.role == 'client' || isAdmin())) ||
+        isAdmin()
+      );
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && request.resource.data.role == resource.data.role) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Public anonymized availability slots (Zero PII - safe for public calendar queries)
+    match /availability/{slotId} {
+      allow read: if true;
+      allow create, update: if (
+        request.resource.data.keys().hasAll(['date', 'timeSlot', 'isBooked']) &&
+        request.resource.data.date is string &&
+        request.resource.data.timeSlot is string &&
+        request.resource.data.isBooked is bool
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Reservations
+    match /reservations/{reservationId} {
+      allow get: if isSignedIn() && (
+        resource.data.clientId == request.auth.uid ||
+        resource.data.clientEmail == request.auth.token.email ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.clientId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if (
+        request.resource.data.keys().hasAll(['clientName', 'clientPhone', 'serviceId', 'serviceName', 'date', 'timeSlot', 'status']) &&
+        request.resource.data.clientName is string && request.resource.data.clientName.size() > 0 && request.resource.data.clientName.size() <= 100 &&
+        request.resource.data.clientPhone is string && request.resource.data.clientPhone.size() > 0 && request.resource.data.clientPhone.size() <= 30 &&
+        request.resource.data.serviceId is string &&
+        request.resource.data.serviceName is string &&
+        request.resource.data.date is string && request.resource.data.date.size() <= 10 &&
+        request.resource.data.timeSlot is string && request.resource.data.timeSlot.size() <= 10 &&
+        (request.resource.data.status in ['pendiente', 'confirmado', 'cancelado', 'pagado'])
+      );
+      allow update: if (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          resource.data.clientId == request.auth.uid &&
+          request.resource.data.status == 'cancelado' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Accounting & Payments
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && (
+        resource.data.clientId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.clientId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

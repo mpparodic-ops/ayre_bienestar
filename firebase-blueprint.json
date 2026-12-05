@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile for clients and clinic staff.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "role": { "type": "string", "enum": ["client", "admin"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["email", "displayName", "role"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Appointment booking at Ayre Bienestar.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 100 },
+        "clientPhone": { "type": "string", "maxLength": 30 },
+        "clientEmail": { "type": "string", "maxLength": 254 },
+        "serviceId": { "type": "string", "maxLength": 50 },
+        "serviceName": { "type": "string", "maxLength": 100 },
+        "serviceDuration": { "type": "number" },
+        "servicePrice": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10 },
+        "timeSlot": { "type": "string", "maxLength": 10 },
+        "status": { "type": "string", "enum": ["pendiente", "confirmado", "cancelado", "pagado"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "isFollowUp": { "type": "boolean" },
+        "previousReservationId": { "type": "string", "maxLength": 128 },
+        "googleCalendarEventId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["clientName", "clientPhone", "serviceId", "serviceName", "date", "timeSlot", "status"]
+    },
+    "AvailabilitySlot": {
+      "title": "AvailabilitySlot",
+      "description": "Public anonymized availability register to prevent double bookings.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "maxLength": 10 },
+        "timeSlot": { "type": "string", "maxLength": 10 },
+        "isBooked": { "type": "boolean" },
+        "reservationId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["date", "timeSlot", "isBooked"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Accounting transaction record for a completed or paid appointment.",
+      "type": "object",
+      "properties": {
+        "reservationId": { "type": "string", "maxLength": 128 },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 100 },
+        "serviceName": { "type": "string", "maxLength": 100 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["efectivo", "transferencia", "mercadopago", "tarjeta"] },
+        "status": { "type": "string", "enum": ["completado", "reembolsado"] },
+        "date": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["reservationId", "clientName", "amount", "paymentMethod", "status", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles for clinic clients and admin."
+    },
+    "/reservations/{reservationId}": {
+      "schema": "Reservation",
+      "description": "Appointments for treatments and follow-up sessions."
+    },
+    "/availability/{slotId}": {
+      "schema": "AvailabilitySlot",
+      "description": "Anonymized slot status without PII for real-time public calendar lookup."
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Financial accounting records for clinic bookkeeping."
+    }
+  }
+}

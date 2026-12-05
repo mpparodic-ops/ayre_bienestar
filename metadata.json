@@ -1,0 +1,6 @@
+{
+  "name": "Ayre Bienestar - Clínica Boutique & Masoterapia",
+  "description": "Plataforma de bienestar, masoterapia y cuidado holístico en Paysandú con reservas en tiempo real y sincronización con Google Calendar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
